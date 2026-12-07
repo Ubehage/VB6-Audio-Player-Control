@@ -21,6 +21,9 @@ Public Const MCI_STATUS_POSITION = &H2&
 Public Const MCI_STATUS = &H814&
 Public Const MCI_STATUS_ITEM = &H100&
 Public Const MCI_STATUS_LENGTH = &H1&
+Public Const MCI_STATUS_MODE = &H4&
+Public Const MCI_MODE_PLAY = 526&
+Public Const FILE_ATTRIBUTE_DIRECTORY = &H10&
 Public Const MCI_TO = &H8&
 Public Const MCI_OPEN_TYPE = &H2000&
 Public Const MCI_RECORD = &H80F&
@@ -64,7 +67,7 @@ Public Type MCI_STATUS_PARMS
   dwCallback As Long
   dwReturn As Long
   dwItem As Long
-  dwTrack As Integer
+  dwTrack As Long
 End Type
 
 Public Type MCI_SEEK_PARMS
@@ -107,7 +110,12 @@ Public Declare Function FindFirstFile Lib "kernel32" Alias "FindFirstFileA" (ByV
 Public Function FileExists(FileName As String) As Boolean
   Dim wfd As WIN32_FIND_DATA
   Dim hFile As Long
+  If Len(FileName) = 0 Then Exit Function
+  'FindFirstFile would accept a pattern: only a real file name counts.
+  If InStr(FileName, "*") > 0 Or InStr(FileName, "?") > 0 Then Exit Function
   hFile = FindFirstFile(FileName, wfd)
-  FileExists = Not hFile = INVALID_HANDLE_VALUE
-  Call FindClose(hFile)
+  If Not hFile = INVALID_HANDLE_VALUE Then
+    Call FindClose(hFile)
+    FileExists = ((wfd.dwFileAttributes And FILE_ATTRIBUTE_DIRECTORY) = 0)
+  End If
 End Function
